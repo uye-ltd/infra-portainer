@@ -19,10 +19,8 @@ it, and the infra-runner plugin descriptor.
 - `docker/portainer/templates/templates.json` — custom App Templates, served via `PORTAINER_TEMPLATES_URL`.
 - `deploy/.infra-runner.plugin` + `deploy/docker-compose.infra-runner.yml` — register with the deployer.
   The overlay mounts the descriptor to `/plugins/portainer.plugin` inside the deployer container.
-- `.github/workflows/ci.yml` — `validate` (compose + JSON) and `build` (Buildah + cosign, self-hosted).
-  `validate` runs on GitHub-hosted runners (free — this repo is public); `build` waits for the
-  org-level self-hosted fleet that infra-runner's controller keeps warm. A transient
-  "Waiting for a runner to pick up this job" on either is normal.
+- `.github/workflows/ci.yml` — `validate` (compose + JSON) and `build` (docker buildx + cosign).
+  Both jobs run on GitHub-hosted runners (free — this repo is public).
 - `scripts/bootstrap.sh`, `Makefile` — server bootstrap and local ops.
 
 ## Server layout
@@ -62,9 +60,8 @@ make tunnel HOST=user@server   # print SSH tunnel command for the localhost UI
 - **`-alpine` base tag.** Gives the image a shell + `wget` for the compose healthcheck; the default
   Portainer image is distroless.
 - **Base image must be registry-qualified.** `docker.io/portainer/portainer-ce`, not
-  `portainer/portainer-ce`. CI builds with Buildah, which only resolves short names that appear in
-  the `containers-common` shortname alias table (`alpine` is there; namespaced third-party images
-  are not).
+  `portainer/portainer-ce`. Spelling out the registry keeps resolution
+  identical on every builder.
 - **The server pulls; it never builds.** Bootstrap with `docker compose pull portainer` before `up -d`.
   The `build:` key exists for local development only — using it on the server would run an unsigned
   local image under the `ghcr.io/uye-ltd/portainer:latest` tag, defeating the signature check.
